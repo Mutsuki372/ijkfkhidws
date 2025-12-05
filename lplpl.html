@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Namco vs Konami Shopping Tycoon</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+          --primary: #232f3e;
+          --accent: #f3a847;
+          --success: #27ae60;
+          --danger: #c0392b;
+          --bg: #eaeded;
+          --xevious-green: #2e8b57;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+          background-color: var(--bg);
+          font-family: 'Poppins', sans-serif;
+          margin: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          min-height: 100vh;
+        }
+
+        /* --- UI STYLES --- */
+        header {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+            padding: 15px 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .status-bar {
+            background: white;
+            width: 95%;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-bottom: 4px solid var(--accent);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .balance-group div { font-size: 2rem; font-weight: 800; color: var(--success); }
+
+        .job-select {
+            display: flex;
+            gap: 10px;
+        }
+
+        .play-btn {
+            color: white;
+            border: 2px solid rgba(255,255,255,0.5);
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0 #111;
+            transition: transform 0.1s;
+        }
+        .play-btn:active { transform: translateY(4px); box-shadow: none; }
+        
+        .btn-gradius { background-color: #00008b; } /* Dark Blue */
+        .btn-xevious { background-color: #2e8b57; } /* Forest Green */
+
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 50px;
+        }
+
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+        section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h3 { border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+
+        .mission-header { display: flex; justify-content: space-between; align-items: center; }
+        .reroll-btn { background: #555; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        #mission-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+        .mission-item { background: #f9f9f9; border: 1px solid #ddd; padding: 8px 12px; border-radius: 20px; font-size: 0.9rem; }
+        .mission-item.done { background: var(--success); color: white; border-color: var(--success); }
+
+        .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        .product-card { border: 1px solid #eee; padding: 10px; text-align: center; border-radius: 8px; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-color: var(--accent); }
+        .buy-btn { background: var(--accent); border: none; padding: 8px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 5px; }
+
+        .inventory-list, .history-list { list-style: none; padding: 0; max-height: 200px; overflow-y: auto; }
+        .inventory-list li, .history-list li { border-bottom: 1px solid #eee; padding: 8px 0; display: flex; justify-content: space-between; font-size: 0.85rem; }
+        .history-list li.plus { border-left: 3px solid var(--success); padding-left: 5px; }
+        .history-list li.minus { border-left: 3px solid var(--danger); padding-left: 5px; }
+
+        /* --- GAME MODAL --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .game-container {
+            position: relative;
+            background: #000;
+            padding: 10px;
+            border: 4px solid #444;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        canvas { background: #000; border: 2px solid #333; display: block; }
+        .game-ui { color: #fff; font-family: 'Press Start 2P', cursive; margin-bottom: 10px; display: flex; justify-content: space-between; font-size: 0.6rem; }
+        .controls-hint { color: #aaa; font-size: 0.8rem; margin-top: 10px; font-family: monospace; white-space: pre-wrap;}
+        #game-over-screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-family: 'Press Start 2P', cursive; text-align: center; display: none; }
+        #game-title { color: yellow; font-size: 0.8rem; margin-right: 10px; }
+
+        .popup-text { position: absolute; color: #00ff00; font-weight: bold; font-family: 'Press Start 2P'; font-size: 1rem; pointer-events: none; animation: floatUp 1s forwards; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-50px); } }
+
+    </style>
+</head>
+<body>
+
+    <header><h1>🕹️ RETRO SHOPPING TYCOON</h1></header>
+
+    <div class="status-bar">
+        <div class="balance-group"><small>Current Wallet</small><div id="balance">¥0</div></div>
+        
+        <div class="job-select">
+            <button class="play-btn btn-gradius" onclick="openGame('GRADIUS')">🚀 GRADIUS</button>
+            <button class="play-btn btn-xevious" onclick="openGame('XEVIOUS')">🛸 XEVIOUS</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="main-area">
+            <section>
+                <div class="mission-header"><h3>📜 Mission List</h3><button class="reroll-btn" onclick="rerollMission()">🔄 New List</button></div>
+                <ul id="mission-list"></ul>
+                <h2 id="win-msg" style="display:none; color:var(--success); text-align:center;">🎉 MISSION COMPLETE! 🎉</h2>
+            </section>
+            <section><h3>🛍️ Game Shop</h3><div class="store-grid" id="store-grid"></div></section>
+        </div>
+        <div class="side-area">
+            <section><h3>🎒 Inventory</h3><ul class="inventory-list" id="inventory-list"></ul></section>
+            <section><h3>💳 Wallet History</h3><ul class="history-list" id="history-list"></ul><button onclick="clearData()" style="width:100%; padding:5px; background:#ddd; border:none; margin-top:10px; cursor:pointer;">Reset System</button></section>
+        </div>
+    </div>
+
+    <!-- GAME CANVAS -->
+    <div id="game-modal" class="modal-overlay">
+        <div class="game-container">
+            <div class="game-ui">
+                <span id="game-title">GAME</span>
+                <span>SCORE: <span id="score-display">0</span></span>
+            </div>
+            <canvas id="gameCanvas" width="600" height="400"></canvas>
+            <div id="game-over-screen">
+                <h2 style="color:red">GAME OVER</h2>
+                <p>EARNINGS: ¥<span id="final-score">0</span></p>
+                <button onclick="closeGame()" style="padding:10px; cursor:pointer;">COLLECT & EXIT</button>
+            </div>
+            <div class="controls-hint" id="controls-hint">...</div>
+        </div>
+    </div>
+
+    <script>
+        // --- SHOPPING LOGIC (Standard) ---
+        const products = [
+            { id: 1, name: "Apple", price: 100, icon: "🍎" }, { id: 2, name: "Coffee", price: 400, icon: "☕" },
+            { id: 3, name: "Book", price: 1200, icon: "📚" }, { id: 4, name: "T-Shirt", price: 2500, icon: "👕" },
+            { id: 5, name: "Headphones", price: 8000, icon: "🎧" }, { id: 6, name: "Sneakers", price: 12000, icon: "👟" },
+            { id: 7, name: "Smartphone", price: 80000, icon: "📱" }, { id: 8, name: "Laptop", price: 150000, icon: "💻" },
+            { id: 9, name: "Diamond", price: 500000, icon: "💎" }, { id: 10, name: "Spaceship", price: 100000000, icon: "🚀" }
+        ];
+
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        let mission = JSON.parse(localStorage.getItem('mission')) || [];
+
+        function init() { if(mission.length === 0) rerollMission(); renderStore(); updateUI(); }
+
+        function updateUI() {
+            const total = transactions.reduce((acc, t) => acc + t.amount, 0);
+            document.getElementById('balance').innerText = `¥${total.toLocaleString()}`;
+            const historyEl = document.getElementById('history-list'); historyEl.innerHTML = '';
+            transactions.slice().reverse().slice(0, 8).forEach(t => {
+                const li = document.createElement('li'); li.className = t.amount > 0 ? 'plus' : 'minus';
+                li.innerHTML = `<span>${t.text}</span><span>${t.amount > 0 ? '+' : ''}¥${t.amount.toLocaleString()}</span>`;
+                historyEl.appendChild(li);
+            });
+            const inventoryEl = document.getElementById('inventory-list'); inventoryEl.innerHTML = '';
+            inventory.slice().reverse().forEach(item => {
+                const li = document.createElement('li'); li.innerHTML = `<span>${item.icon} ${item.name}</span> <small>Owned</small>`;
+                inventoryEl.appendChild(li);
+            });
+            renderMission();
+        }
+
+        function addTransaction(text, amount) { transactions.push({ text, amount, id: Date.now() }); localStorage.setItem('transactions', JSON.stringify(transactions)); updateUI(); }
+        
+        function renderStore() {
+            const storeEl = document.getElementById('store-grid'); storeEl.innerHTML = '';
+            products.forEach(p => {
+                const div = document.createElement('div'); div.className = 'product-card';
+                div.innerHTML = `<div style="font-size:2rem">${p.icon}</div><strong>${p.name}</strong><div style="color:#b12704">¥${p.price.toLocaleString()}</div><button class="buy-btn" onclick="buyItem(${p.id})">Buy</button>`;
+                storeEl.appendChild(div);
+            });
+        }
+
+        function buyItem(id) {
+            const p = products.find(i => i.id === id);
+            const balance = transactions.reduce((acc, t) => acc + t.amount, 0);
+            if(balance < p.price) { alert("❌ INSUFFICIENT FUNDS."); return; }
+            addTransaction(`Bought ${p.name}`, -p.price); inventory.push(p);
+            localStorage.setItem('inventory', JSON.stringify(inventory)); updateUI();
+            if(p.name === "Spaceship") { alert("🚀 YOU WON THE GAME!"); localStorage.clear(); location.reload(); }
+        }
+
+        function rerollMission() {
+            const pool = products.filter(p => p.name !== "Spaceship");
+            mission = pool.sort(() => 0.5 - Math.random()).slice(0, 3).map(p => p.name);
+            localStorage.setItem('mission', JSON.stringify(mission)); updateUI();
+        }
+
+        function renderMission() {
+            const missionEl = document.getElementById('mission-list'); missionEl.innerHTML = ''; let count = 0;
+            mission.forEach(name => {
+                const owned = inventory.some(i => i.name === name);
+                const li = document.createElement('li'); li.className = owned ? 'mission-item done' : 'mission-item';
+                li.innerText = owned ? `✅ ${name}` : `⬜ ${name}`; if(owned) count++; missionEl.appendChild(li);
+            });
+            document.getElementById('win-msg').style.display = count === mission.length ? 'block' : 'none';
+        }
+
+        function clearData() { if(confirm("Reset?")) { localStorage.clear(); location.reload(); } }
+
+        /* -----------------------------------------------------
+           PART 2: GAME ENGINE (GRADIUS + XEVIOUS)
+           ----------------------------------------------------- */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const modal = document.getElementById('game-modal');
+        const scoreDisplay = document.getElementById('score-display');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreSpan = document.getElementById('final-score');
+        const controlsHint = document.getElementById('controls-hint');
+        const gameTitle = document.getElementById('game-title');
+
+        let currentGame = null; // 'GRADIUS' or 'XEVIOUS'
+        let gameRunning = false;
+        let score = 0;
+        let animationId;
+        const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, " ": false, "z": false, "x": false, "v": false };
+
+        document.addEventListener('keydown', (e) => { 
+            const k = e.key.toLowerCase();
+            if(keys.hasOwnProperty(e.key) || k==='z' || k==='x' || k==='v') { 
+                keys[e.key] = true; keys[k] = true;
+                if(modal.style.display === 'flex') e.preventDefault(); 
+            }
+        });
+        document.addEventListener('keyup', (e) => { 
+            const k = e.key.toLowerCase();
+            if(keys.hasOwnProperty(e.key) || k==='z' || k==='x' || k==='v') {
+                keys[e.key] = false; keys[k] = false;
+            }
+        });
+
+        // --- SHARED ENTITIES ---
+        let player = {};
+        let bullets = [];
+        let enemies = [];
+        let particles = [];
+        
+        // --- XEVIOUS SPECIFIC ---
+        let groundEnemies = [];
+        let mapScrollY = 0;
+        let blasterReticle = { x:0, y:0, active: false, timer: 0 };
+
+        function openGame(type) {
+            if(gameRunning) return;
+            document.activeElement.blur();
+            currentGame = type;
+            modal.style.display = 'flex'; gameOverScreen.style.display = 'none';
+            score = 0; scoreDisplay.innerText = "0";
+            bullets = []; enemies = []; groundEnemies = []; particles = [];
+            gameRunning = true;
+
+            if(type === 'GRADIUS') {
+                initGradius();
+            } else {
+                initXevious();
+            }
+            loop();
+        }
+
+        function closeGame() {
+            modal.style.display = 'none'; gameRunning = false; cancelAnimationFrame(animationId);
+            if(score > 0) addTransaction(`${currentGame} Wages`, score);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            finalScoreSpan.innerText = score.toLocaleString();
+            gameOverScreen.style.display = 'block';
+        }
+
+        // ============================================
+        // 🚀 GRADIUS LOGIC (Horizontal)
+        // ============================================
+        function initGradius() {
+            gameTitle.innerText = "GRADIUS";
+            gameTitle.style.color = "yellow";
+            controlsHint.innerText = "ARROWS: Move | SPACE: Shoot | V: Laser";
+            
+            player = { x: 50, y: 200, width: 30, height: 20, speed: 5, cooldown: 0, hasLaser: true }; // Simplified for now
+            // Background Stars
+            for(let i=0; i<50; i++) particles.push({ x: Math.random()*600, y: Math.random()*400, speed: Math.random()*3+1, type: 'star' });
+        }
+
+        function updateGradius() {
+            // Player
+            if(keys.ArrowUp && player.y > 0) player.y -= player.speed;
+            if(keys.ArrowDown && player.y < 400 - player.height) player.y += player.speed;
+            if(keys.ArrowLeft && player.x > 0) player.x -= player.speed;
+            if(keys.ArrowRight && player.x < 600 - player.width) player.x += player.speed;
+
+            // Shoot
+            if((keys[" "] || keys["z"]) && player.cooldown <= 0) {
+                bullets.push({ x: player.x+30, y: player.y+10, speed: 10, dy: 0, w:10, h:4, color:'#ff0' });
+                player.cooldown = 10;
+            }
+            if(keys["v"] && player.cooldown <= 0) {
+                 bullets.push({ x: player.x+30, y: player.y+5, speed: 15, dy: 0, w:40, h:6, color:'#f0f' });
+                 player.cooldown = 15;
+            }
+            if(player.cooldown > 0) player.cooldown--;
+
+            // Bullets
+            bullets.forEach((b, i) => { b.x += b.speed; if(b.x > 600) bullets.splice(i, 1); });
+
+            // Enemies (Spawn Horizontal)
+            if(Math.random() < 0.03) {
+                enemies.push({ x: 600, y: Math.random()*370, w: 30, h: 30, speed: 3+Math.random()*2, type: 'air' });
+            }
+
+            enemies.forEach((e, ei) => {
+                e.x -= e.speed;
+                // Collision Player
+                if (rectIntersect(player, e)) endGame();
+                
+                // Collision Bullet
+                bullets.forEach((b, bi) => {
+                    if(rectIntersect(b, e)) {
+                        score += 300; scoreDisplay.innerText = score;
+                        enemies.splice(ei, 1); bullets.splice(bi, 1);
+                    }
+                });
+                if(e.x < -30) enemies.splice(ei, 1);
+            });
+
+            // Background
+            particles.forEach(p => { p.x -= p.speed; if(p.x < 0) p.x = 600; });
+        }
+
+        function drawGradius() {
+            ctx.fillStyle = "black"; ctx.fillRect(0, 0, 600, 400);
+            ctx.fillStyle = "white"; particles.forEach(p => { ctx.fillRect(p.x, p.y, 2, 2); });
+            
+            // Player
+            ctx.fillStyle = "#3498db"; ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Bullets
+            bullets.forEach(b => { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h); });
+
+            // Enemies
+            ctx.fillStyle = "#e74c3c";
+            enemies.forEach(e => { ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x+30, e.y+15); ctx.lineTo(e.x, e.y+30); ctx.fill(); });
+        }
+
+        // ============================================
+        // 🛸 XEVIOUS LOGIC (Vertical)
+        // ============================================
+        function initXevious() {
+            gameTitle.innerText = "XEVIOUS";
+            gameTitle.style.color = "#0f0";
+            controlsHint.innerText = "ARROWS: Move\nZ Key: Zapper (Air Shot)\nX Key: Blaster (Ground Bomb)";
+            
+            player = { x: 285, y: 300, width: 30, height: 30, speed: 4, cooldown: 0, bombCooldown: 0 };
+            blasterReticle = { dist: 100, anim: 0 };
+            
+            // Generate Forest Map
+            particles = [];
+            for(let i=0; i<100; i++) { // Trees/Dots
+                particles.push({ x: Math.random()*600, y: Math.random()*400, color: Math.random()>0.8?'#228B22':'#006400' });
+            }
+        }
+
+        function updateXevious() {
+            mapScrollY += 2; // Map moves down
+
+            // Player
+            if(keys.ArrowUp && player.y > 0) player.y -= player.speed;
+            if(keys.ArrowDown && player.y < 400 - player.height) player.y += player.speed;
+            if(keys.ArrowLeft && player.x > 0) player.x -= player.speed;
+            if(keys.ArrowRight && player.x < 600 - player.width) player.x += player.speed;
+
+            // Reticle Position (Fixed distance in front of ship)
+            blasterReticle.x = player.x + 15;
+            blasterReticle.y = player.y - blasterReticle.dist;
+
+            // Zapper (Air Shot)
+            if((keys[" "] || keys["z"]) && player.cooldown <= 0) {
+                bullets.push({ x: player.x+12, y: player.y, speed: -10, type: 'zapper', w:6, h:10, color:'#fff' });
+                player.cooldown = 8;
+            }
+            if(player.cooldown > 0) player.cooldown--;
+
+            // Blaster (Ground Bomb)
+            if(keys["x"] && player.bombCooldown <= 0) {
+                // Check Hit immediately on Ground Enemies under reticle
+                let hit = false;
+                groundEnemies.forEach((g, i) => {
+                    // Check if reticle center is inside enemy box
+                    if(blasterReticle.x > g.x && blasterReticle.x < g.x+g.w &&
+                       blasterReticle.y > g.y && blasterReticle.y < g.y+g.h) {
+                           score += 500; scoreDisplay.innerText = score;
+                           groundEnemies.splice(i, 1);
+                           hit = true;
+                           // Explosion Effect
+                           particles.push({x: g.x, y:g.y, life:20, type:'boom'});
+                    }
+                });
+                
+                // Add Visual Bomb Effect
+                particles.push({ x: blasterReticle.x, y: blasterReticle.y, life: 10, type: 'bomb-mark', hit: hit });
+                player.bombCooldown = 20;
+            }
+            if(player.bombCooldown > 0) player.bombCooldown--;
+
+            // Bullets
+            bullets.forEach((b, i) => { b.y += b.speed; if(b.y < -10) bullets.splice(i, 1); });
+
+            // Spawn Air Enemies (Toroids) - Move Down/Curve
+            if(Math.random() < 0.02) {
+                enemies.push({ x: Math.random()*560, y: -30, w: 30, h: 30, speedY: 3, speedX: Math.sin(Date.now())*2 });
+            }
+
+            // Spawn Ground Enemies (Barra) - Move with Map
+            if(Math.random() < 0.015) {
+                groundEnemies.push({ x: Math.random()*560, y: -50, w: 40, h: 40, type: 'tank' });
+            }
+
+            // Update Air Enemies
+            enemies.forEach((e, ei) => {
+                e.y += e.speedY; e.x += e.speedX || 0;
+                // Collision Player (Crash)
+                if (rectIntersect(player, e)) endGame();
+                
+                // Collision Zapper
+                bullets.forEach((b, bi) => {
+                    if(b.type === 'zapper' && rectIntersect(b, e)) {
+                        score += 100; scoreDisplay.innerText = score;
+                        enemies.splice(ei, 1); bullets.splice(bi, 1);
+                    }
+                });
+                if(e.y > 450) enemies.splice(ei, 1);
+            });
+
+            // Update Ground Enemies
+            groundEnemies.forEach((g, gi) => {
+                g.y += 2; // Scroll speed
+                if(g.y > 450) groundEnemies.splice(gi, 1);
+                // Player does NOT crash into ground enemies (they are below)
+            });
+
+            // Update Effects (Background & Explosions)
+            particles.forEach((p, i) => {
+                if(p.type === 'boom' || p.type === 'bomb-mark') {
+                    p.life--; if(p.life <= 0) particles.splice(i, 1);
+                } else {
+                    p.y += 2; // Scroll
+                    if(p.y > 400) p.y = -10; // Loop map
+                }
+            });
+        }
+
+        function drawXevious() {
+            // Background (Forest Green)
+            ctx.fillStyle = "#2e8b57"; ctx.fillRect(0, 0, 600, 400);
+            
+            // Draw Map Details (Trees)
+            particles.forEach(p => {
+                if(!p.type) {
+                    ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 4, 4);
+                }
+            });
+
+            // Draw Ground Enemies (Below player)
+            groundEnemies.forEach(g => {
+                ctx.fillStyle = "#a9a9a9"; // Grey Base
+                ctx.fillRect(g.x, g.y, g.w, g.h);
+                ctx.fillStyle = "red"; // Red Center
+                ctx.fillRect(g.x+10, g.y+10, 20, 20);
+            });
+
+            // Visual Bombs
+            particles.forEach(p => {
+                if(p.type === 'bomb-mark') {
+                    ctx.fillStyle = p.hit ? "orange" : "white";
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI*2); ctx.fill();
+                }
+            });
+
+            // Draw Solvalou (Player) - Silver Ship
+            ctx.fillStyle = "#c0c0c0"; 
+            ctx.beginPath(); ctx.moveTo(player.x+15, player.y); ctx.lineTo(player.x+30, player.y+30); ctx.lineTo(player.x, player.y+30); ctx.fill();
+            ctx.fillStyle = "blue"; ctx.fillRect(player.x+12, player.y+15, 6, 15);
+
+            // Draw Reticle (Sight)
+            if(blasterReticle) {
+                ctx.strokeStyle = "rgba(255, 0, 0, 0.7)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(blasterReticle.x-10, blasterReticle.y); ctx.lineTo(blasterReticle.x+10, blasterReticle.y);
+                ctx.moveTo(blasterReticle.x, blasterReticle.y-10); ctx.lineTo(blasterReticle.x, blasterReticle.y+10);
+                ctx.stroke();
+            }
+
+            // Draw Bullets (Zapper)
+            ctx.fillStyle = "yellow";
+            bullets.forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+
+            // Draw Air Enemies (Rotating plates)
+            ctx.fillStyle = "#444";
+            enemies.forEach(e => {
+                ctx.beginPath(); ctx.arc(e.x+15, e.y+15, 15, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "black"; ctx.beginPath(); ctx.arc(e.x+15, e.y+15, 5, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#444"; // Reset
+            });
+        }
+
+        // --- CORE LOOP ---
+        function loop() {
+            if(!gameRunning) return;
+            
+            if(currentGame === 'GRADIUS') {
+                updateGradius();
+                drawGradius();
+            } else {
+                updateXevious();
+                drawXevious();
+            }
+            
+            animationId = requestAnimationFrame(loop);
+        }
+
+        // --- UTILS ---
+        function rectIntersect(r1, r2) {
+            // r1: player/bullet, r2: enemy
+            // Needs x, y, width (or w), height (or h)
+            let w1 = r1.width || r1.w || 0; let h1 = r1.height || r1.h || 0;
+            let w2 = r2.width || r2.w || 0; let h2 = r2.height || r2.h || 0;
+            return !(r2.x > r1.x + w1 || r2.x + w2 < r1.x || r2.y > r1.y + h1 || r2.y + h2 < r1.y);
+        }
+
+        init();
+    </script>
+</body>
+</html>
